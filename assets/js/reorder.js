@@ -1,18 +1,32 @@
-// Visual CMS Reorder & Creator Engine for Ashish NR Portfolio
-// Handles client-side drag-and-drop grid arrangements and direct project creation
+// Visual CMS Reorder, Creator, Archive & Publish Engine for Ashish NR Portfolio
 
 document.addEventListener("DOMContentLoaded", () => {
     let allProjects = [];
+    let archivedProjects = [];
     let isChanged = false;
+    let selectedSlug = null;
+    let activeView = "active"; // "active" | "archived"
 
     // DOM Elements
-    const col1Bucket = document.getElementById("drag-col-1");
-    const col2Bucket = document.getElementById("drag-col-2");
-    const col3Bucket = document.getElementById("drag-col-3");
-    const col4Bucket = document.getElementById("drag-col-4");
-    
+    const buckets = [
+        document.getElementById("drag-col-1"),
+        document.getElementById("drag-col-2"),
+        document.getElementById("drag-col-3"),
+        document.getElementById("drag-col-4"),
+    ];
+
     const saveBtn = document.getElementById("save-btn");
+    const publishBtn = document.getElementById("publish-btn");
     const statusIndicator = document.getElementById("save-status");
+
+    const tabActive = document.getElementById("tab-active");
+    const tabArchived = document.getElementById("tab-archived");
+    const activeCountEl = document.getElementById("active-count");
+    const archivedCountEl = document.getElementById("archived-count");
+    const activeViewEl = document.getElementById("active-view");
+    const archivedViewEl = document.getElementById("archived-view");
+    const archivedGridEl = document.getElementById("archived-grid");
+    const selectionBarEl = document.getElementById("selection-bar");
 
     // Form DOM Elements & State
     const form = document.getElementById("cms-form");
@@ -28,17 +42,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const dropzone = document.getElementById("image-dropzone");
     const fileInput = document.getElementById("p-image-files");
     const filesList = document.getElementById("dropped-files-list");
-    let uploadedFiles = []; // State array of objects: { name, base64, fileObject }
+    let uploadedFiles = []; // { name, base64, fileObject }
 
     // Click dropzone to trigger hidden file selector
     dropzone.addEventListener("click", () => fileInput.click());
 
     fileInput.addEventListener("change", (e) => {
         handleSelectedFiles(e.target.files);
-        fileInput.value = ""; // Clear input for future selections
+        fileInput.value = "";
     });
 
-    // Drag over styling triggers
     dropzone.addEventListener("dragover", (e) => {
         e.preventDefault();
         dropzone.classList.add("drag-over");
@@ -54,13 +67,11 @@ document.addEventListener("DOMContentLoaded", () => {
         handleSelectedFiles(e.dataTransfer.files);
     });
 
-    // Process files selected/dropped
     function handleSelectedFiles(files) {
-        const imageFiles = [...files].filter(f => f.type.startsWith("image/"));
-        
-        imageFiles.forEach(file => {
-            // Avoid duplicate file names
-            if (uploadedFiles.some(existing => existing.name === file.name)) {
+        const imageFiles = [...files].filter((f) => f.type.startsWith("image/"));
+
+        imageFiles.forEach((file) => {
+            if (uploadedFiles.some((existing) => existing.name === file.name)) {
                 return;
             }
 
@@ -69,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 uploadedFiles.push({
                     name: file.name,
                     base64: e.target.result,
-                    fileObject: file
+                    fileObject: file,
                 });
                 renderDroppedFiles();
             };
@@ -77,14 +88,13 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Render Dropped Files previews
     function renderDroppedFiles() {
         filesList.innerHTML = "";
-        
+
         uploadedFiles.forEach((file, index) => {
             const row = document.createElement("div");
             row.className = "dropped-file-row";
-            
+
             row.innerHTML = `
                 <div class="dropped-file-info">
                     <img class="dropped-file-preview" src="${file.base64}" alt="${file.name}">
@@ -92,68 +102,61 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
                 <button type="button" class="remove-file-btn" data-index="${index}">&times;</button>
             `;
-            
-            // Delete button handler
+
             row.querySelector(".remove-file-btn").addEventListener("click", (e) => {
                 e.stopPropagation();
-                const idx = parseInt(e.target.getAttribute("data-index"));
+                const idx = parseInt(e.target.getAttribute("data-index"), 10);
                 uploadedFiles.splice(idx, 1);
                 renderDroppedFiles();
             });
-            
+
             filesList.appendChild(row);
         });
     }
 
     // Real-time Title Slugifier
     titleInput.addEventListener("input", () => {
-        slugInput.value = titleInput.value.toLowerCase()
-            .replace(/[^a-z0-9\s-]/g, "") // remove special characters
-            .replace(/\s+/g, "-")        // replace spaces with hyphens
-            .replace(/-+/g, "-")         // replace consecutive hyphens
+        slugInput.value = titleInput.value
+            .toLowerCase()
+            .replace(/[^a-z0-9\s-]/g, "")
+            .replace(/\s+/g, "-")
+            .replace(/-+/g, "-")
             .trim();
     });
 
-    // Dynamic Metadata Form Fields Toggle (Hide metadata when Art/Illustration category is selected)
     categorySelect.addEventListener("change", () => {
-        if (categorySelect.value === "art") {
-            metadataFields.style.display = "none";
-        } else {
-            metadataFields.style.display = "block";
-        }
+        metadataFields.style.display = categorySelect.value === "art" ? "none" : "block";
     });
 
     // Unified Project Creator Submission
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
-        
+
         const title = titleInput.value.trim();
         const slug = slugInput.value.trim();
         const category = categorySelect.value;
-        const column = parseInt(document.getElementById("p-column").value);
-        const position = parseInt(document.getElementById("p-position").value);
+        const column = parseInt(document.getElementById("p-column").value, 10);
+        const position = parseInt(document.getElementById("p-position").value, 10);
         const desc = document.getElementById("p-description").value.trim();
-        
-        // Ensure at least one image is uploaded
+
         if (uploadedFiles.length === 0) {
             feedbackBox.style.display = "block";
             feedbackBox.className = "feedback-box error";
             feedbackMsg.innerHTML = "<strong>Validation Error:</strong> Please drag and drop or select at least one project image.";
-            feedbackBox.scrollIntoView({ behavior: 'smooth' });
+            feedbackBox.scrollIntoView({ behavior: "smooth" });
             return;
         }
 
-        // Map uploadedFiles Base64 content for API payload
-        const imagesPayload = uploadedFiles.map(file => ({
+        const imagesPayload = uploadedFiles.map((file) => ({
             name: file.name,
-            content: file.base64
+            content: file.base64,
         }));
-        
+
         const date = category === "design" ? (document.getElementById("p-date").value.trim() || "2025") : "2025";
         const timeline = category === "design" ? (document.getElementById("p-timeline").value.trim() || "N/A") : "N/A";
         const role = category === "design" ? (document.getElementById("p-role").value.trim() || "Designer") : "Illustration";
         const collaborators = category === "design" ? (document.getElementById("p-collaborators").value.trim() || "None") : "None";
-        
+
         const newProjectPayload = {
             title,
             slug,
@@ -165,35 +168,32 @@ document.addEventListener("DOMContentLoaded", () => {
             role,
             collaborators,
             description: desc || (category === "art" ? "An original digital illustration by Ashish N Remesh." : ""),
-            images: imagesPayload
+            images: imagesPayload,
         };
-        
+
         try {
             feedbackBox.style.display = "block";
             feedbackBox.className = "feedback-box";
             feedbackMsg.innerHTML = "Uploading files and creating project directories...";
-            
+
             createBtn.disabled = true;
             createBtn.textContent = "CREATING...";
-            
+
             const response = await fetch("/api/create-project", {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(newProjectPayload)
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(newProjectPayload),
             });
-            
+
             createBtn.disabled = false;
             createBtn.textContent = "CREATE & ADD TO GRID";
-            
+
             if (!response.ok) {
                 throw new Error("HTTP error creating project");
             }
-            
+
             const result = await response.json();
-            
-            // Show success instructions
+
             feedbackBox.className = "feedback-box success";
             feedbackMsg.innerHTML = `
                 <strong>Project created successfully!</strong><br>
@@ -201,101 +201,172 @@ document.addEventListener("DOMContentLoaded", () => {
                 <span style="color:#ffffff;">Uploaded:</span> <code>${imagesPayload.length} images saved directly on disk.</code><br>
                 <span style="color:#ffffff;">Success:</span> Your images are saved and card thumbnail has been added to the grid!
             `;
-            
-            // Reset form controls & uploadedFiles list state
+
             form.reset();
             uploadedFiles = [];
             renderDroppedFiles();
-            metadataFields.style.display = "block"; // restore defaults
-            
-            // Auto reload visual workspace so new item appears instantly in visual layout columns!
+            metadataFields.style.display = "block";
+
             await loadWorkspace();
-            
         } catch (error) {
             console.error("Error creating project:", error);
             feedbackBox.className = "feedback-box error";
-            feedbackMsg.innerHTML = `<strong>Error:</strong> Failed to create project. Make sure the local python server is running.`;
-            
+            feedbackMsg.innerHTML = "<strong>Error:</strong> Failed to create project. Make sure server.py is running.";
             createBtn.disabled = false;
             createBtn.textContent = "CREATE & ADD TO GRID";
         }
     });
 
-    // Retrieve full portfolio database
+    async function fetchMetadataList(slugs) {
+        const fetchPromises = slugs.map(async (slug) => {
+            try {
+                const metaResponse = await fetch(`projects/${slug}/metadata.json`);
+                if (!metaResponse.ok) return null;
+                const metadata = await metaResponse.json();
+                return { slug, ...metadata };
+            } catch (e) {
+                console.error(`Failed to fetch metadata for: ${slug}`, e);
+                return null;
+            }
+        });
+
+        const loaded = await Promise.all(fetchPromises);
+        return loaded.filter((p) => p !== null);
+    }
+
+    // Retrieve active and archived portfolio databases
     async function loadWorkspace() {
         try {
-            statusIndicator.textContent = "Loading database...";
-            
-            const response = await fetch("projects.json");
-            const projectSlugs = await response.json();
-            
-            const fetchPromises = projectSlugs.map(async (slug) => {
-                try {
-                    const metaResponse = await fetch(`projects/${slug}/metadata.json`);
-                    const metadata = await metaResponse.json();
-                    return { slug, ...metadata };
-                } catch (e) {
-                    console.error(`Failed to fetch metadata for: ${slug}`, e);
-                    return null;
-                }
-            });
-            
-            const loaded = await Promise.all(fetchPromises);
-            allProjects = loaded.filter(p => p !== null);
-            
+            statusIndicator.textContent = "LOADING DATABASE...";
+
+            const [activeRes, archivedRes] = await Promise.all([
+                fetch("projects.json"),
+                fetch("archived.json").catch(() => null),
+            ]);
+
+            const activeSlugs = activeRes.ok ? await activeRes.json() : [];
+            const archivedSlugs = archivedRes && archivedRes.ok ? await archivedRes.json() : [];
+
+            const [loadedActive, loadedArchived] = await Promise.all([
+                fetchMetadataList(activeSlugs),
+                fetchMetadataList(archivedSlugs),
+            ]);
+
+            allProjects = loadedActive.filter((p) => !p.archived);
+            archivedProjects = [
+                ...loadedActive.filter((p) => p.archived),
+                ...loadedArchived,
+            ];
+
+            if (
+                selectedSlug &&
+                !allProjects.some((p) => p.slug === selectedSlug) &&
+                !archivedProjects.some((p) => p.slug === selectedSlug)
+            ) {
+                selectedSlug = null;
+            }
+
             renderWorkspace();
-            statusIndicator.textContent = "All changes saved";
-            statusIndicator.classList.remove("unsaved");
-            isChanged = false;
-            
+            renderArchivedView();
+            updateCountsAndSelectionBar();
+            markAsSaved(true);
         } catch (e) {
             console.error("Error building workspace:", e);
-            statusIndicator.textContent = "Failed to load database";
+            statusIndicator.textContent = "FAILED TO LOAD DATABASE";
         }
     }
 
-    // Sort and render items inside visual columns
-    function renderWorkspace() {
-        col1Bucket.innerHTML = "";
-        col2Bucket.innerHTML = "";
-        col3Bucket.innerHTML = "";
-        col4Bucket.innerHTML = "";
+    function updateCountsAndSelectionBar() {
+        activeCountEl.textContent = String(allProjects.length);
+        archivedCountEl.textContent = String(archivedProjects.length);
 
-        const c1List = [];
-        const c2List = [];
-        const c3List = [];
-        const c4List = [];
+        const activePool = activeView === "active" ? allProjects : archivedProjects;
+        const selected = activePool.find((p) => p.slug === selectedSlug);
 
-        // Distribute into lists based on column
-        allProjects.forEach(project => {
-            let col = parseInt(project.column);
-            if (isNaN(col) || col < 1 || col > 4) {
-                col = 1; // Default fallback
-            }
+        if (!selected) {
+            selectionBarEl.innerHTML = `<span class="selection-hint">${
+                activeView === "active"
+                    ? "CLICK A CARD TO SELECT / DRAG TO REORDER"
+                    : "CLICK AN ARCHIVED CARD TO SELECT OR RESTORE"
+            }</span>`;
+            return;
+        }
 
-            if (col === 1) c1List.push(project);
-            else if (col === 2) c2List.push(project);
-            else if (col === 3) c3List.push(project);
-            else c4List.push(project);
+        const typeTag = selected.category === "art" ? "ART" : "DESIGN";
+        const actionLabel = activeView === "active" ? "ARCHIVE" : "RESTORE";
+        const actionClass = activeView === "active" ? "action-alert" : "action-active";
+
+        selectionBarEl.innerHTML = `
+            <span class="selection-summary">SELECTED: ${selected.title} (${typeTag} / COL ${selected.column || 1} / POS ${selected.position || 1})</span>
+            <button type="button" id="selected-toggle-archive-btn" class="text-action ${actionClass}">${actionLabel}</button>
+            <button type="button" id="selected-clear-btn" class="text-action action-muted" title="Clear selection">×</button>
+        `;
+
+        document.getElementById("selected-toggle-archive-btn").addEventListener("click", () => {
+            toggleArchiveState(selected.slug, activeView === "active" ? "archive" : "restore");
         });
 
-        // Sort each column list by their position property (ascending)
+        document.getElementById("selected-clear-btn").addEventListener("click", () => {
+            selectProject(null);
+        });
+    }
+
+    function selectProject(slug) {
+        selectedSlug = slug === selectedSlug ? null : slug;
+        document.querySelectorAll(".drag-card-item, .archived-card").forEach((el) => {
+            el.classList.toggle("selected", el.getAttribute("data-slug") === selectedSlug);
+        });
+        updateCountsAndSelectionBar();
+    }
+
+    function setActiveView(view) {
+        activeView = view;
+        selectedSlug = null;
+        tabActive.setAttribute("aria-pressed", String(view === "active"));
+        tabArchived.setAttribute("aria-pressed", String(view === "archived"));
+        activeViewEl.hidden = view !== "active";
+        archivedViewEl.hidden = view !== "archived";
+        document.querySelectorAll(".drag-card-item, .archived-card").forEach((el) => el.classList.remove("selected"));
+        updateCountsAndSelectionBar();
+    }
+
+    tabActive.addEventListener("click", () => setActiveView("active"));
+    tabArchived.addEventListener("click", () => setActiveView("archived"));
+
+    function buildThumbHtml(project) {
+        const hasImages = project.images && project.images.length > 0;
+        const imagePath = hasImages ? `projects/${project.slug}/${project.images[0]}` : "";
+        if (!imagePath) {
+            return `<div class="drag-card-thumb" style="background:#1a1a1a; display:flex; align-items:center; justify-content:center; font-size:8px; color:#555; text-align:center;">NO IMG</div>`;
+        }
+        return `<img class="drag-card-thumb" src="${imagePath}" alt="${project.title}" onerror="this.outerHTML='<div class=\\'drag-card-thumb\\' style=\\'background:#1a1a1a; display:flex; align-items:center; justify-content:center; font-size:8px; color:#555; text-align:center;\\'>NO IMG</div>';">`;
+    }
+
+    function renderWorkspace() {
+        buckets.forEach((b) => {
+            b.innerHTML = "";
+        });
+
+        const colLists = [[], [], [], []];
+
+        allProjects.forEach((project) => {
+            let col = parseInt(project.column, 10);
+            if (isNaN(col) || col < 1 || col > 4) {
+                col = 1;
+            }
+            colLists[col - 1].push(project);
+        });
+
         const sortByPosition = (a, b) => {
-            const posA = a.position !== undefined ? parseInt(a.position) : 999;
-            const posB = b.position !== undefined ? parseInt(b.position) : 999;
+            const posA = a.position !== undefined ? parseInt(a.position, 10) : 999;
+            const posB = b.position !== undefined ? parseInt(b.position, 10) : 999;
             return posA - posB;
         };
 
-        c1List.sort(sortByPosition);
-        c2List.sort(sortByPosition);
-        c3List.sort(sortByPosition);
-        c4List.sort(sortByPosition);
-
-        // Render card elements
-        c1List.forEach(p => renderCard(p, col1Bucket));
-        c2List.forEach(p => renderCard(p, col2Bucket));
-        c3List.forEach(p => renderCard(p, col3Bucket));
-        c4List.forEach(p => renderCard(p, col4Bucket));
+        colLists.forEach((list, idx) => {
+            list.sort(sortByPosition);
+            list.forEach((p) => renderCard(p, buckets[idx]));
+        });
 
         setupDragAndDrop();
     }
@@ -303,37 +374,91 @@ document.addEventListener("DOMContentLoaded", () => {
     function renderCard(project, bucketElement) {
         const card = document.createElement("div");
         card.className = "drag-card-item";
+        if (project.slug === selectedSlug) {
+            card.classList.add("selected");
+        }
         card.setAttribute("draggable", "true");
         card.setAttribute("data-slug", project.slug);
 
-        const hasImages = project.images && project.images.length > 0;
-        const imagePath = hasImages ? `projects/${project.slug}/${project.images[0]}` : "assets/images/placeholder.jpg";
-        
-        // Show type tag (ART vs DESIGN) in small letters
         const typeTag = project.category === "art" ? "ART" : "DESIGN";
-        
+
         card.innerHTML = `
-            <img class="drag-card-thumb" src="${imagePath}" alt="${project.title}" onerror="this.src='assets/css/reorder.css'; this.className='drag-card-thumb placeholder'; this.outerHTML='<div class=\\'drag-card-thumb\\' style=\\'background:#1a1a1a; display:flex; align-items:center; justify-content:center; font-size:8px; color:#555; text-align:center; flex-shrink:0;\\'>NO IMG</div>';">
-            <div class="drag-card-details">
-                <div class="drag-card-title">${project.title}</div>
-                <div class="drag-card-meta">${typeTag} / COL ${project.column} / POS ${project.position || 0}</div>
+            <div class="drag-card-main">
+                ${buildThumbHtml(project)}
+                <div class="drag-card-details">
+                    <div class="drag-card-title">${project.title}</div>
+                    <div class="drag-card-meta">${typeTag} / COL ${project.column} / POS ${project.position || 0}</div>
+                </div>
             </div>
+            <button type="button" class="text-action action-alert card-inline-action" draggable="false" title="Archive project">ARCHIVE</button>
         `;
 
+        card.addEventListener("click", () => {
+            selectProject(project.slug);
+        });
+
+        const archiveBtn = card.querySelector(".card-inline-action");
+        archiveBtn.addEventListener("mousedown", (e) => e.stopPropagation());
+        archiveBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleArchiveState(project.slug, "archive");
+        });
+
         bucketElement.appendChild(card);
+    }
+
+    function renderArchivedView() {
+        archivedGridEl.innerHTML = "";
+
+        if (archivedProjects.length === 0) {
+            archivedGridEl.innerHTML = `<div class="archived-empty">NO ARCHIVED PROJECTS</div>`;
+            return;
+        }
+
+        archivedProjects.forEach((project) => {
+            const card = document.createElement("div");
+            card.className = "archived-card";
+            if (project.slug === selectedSlug) {
+                card.classList.add("selected");
+            }
+            card.setAttribute("data-slug", project.slug);
+
+            const typeTag = project.category === "art" ? "ART" : "DESIGN";
+            card.innerHTML = `
+                <div class="drag-card-main">
+                    ${buildThumbHtml(project)}
+                    <div class="drag-card-details">
+                        <div class="drag-card-title">${project.title}</div>
+                        <div class="drag-card-meta">${typeTag} / COL ${project.column || 1} / POS ${project.position || 1}</div>
+                    </div>
+                </div>
+                <button type="button" class="text-action action-active card-inline-action" title="Restore to active grid">RESTORE</button>
+            `;
+
+            card.addEventListener("click", () => {
+                selectProject(project.slug);
+            });
+
+            const restoreBtn = card.querySelector(".card-inline-action");
+            restoreBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                toggleArchiveState(project.slug, "restore");
+            });
+
+            archivedGridEl.appendChild(card);
+        });
     }
 
     // HTML5 Drag and Drop Handlers
     function setupDragAndDrop() {
         const cards = document.querySelectorAll(".drag-card-item");
-        const buckets = document.querySelectorAll(".drag-column-bucket");
 
-        cards.forEach(card => {
+        cards.forEach((card) => {
             card.addEventListener("dragstart", handleDragStart);
             card.addEventListener("dragend", handleDragEnd);
         });
 
-        buckets.forEach(bucket => {
+        buckets.forEach((bucket) => {
             bucket.addEventListener("dragover", handleDragOver);
             bucket.addEventListener("dragenter", handleDragEnter);
             bucket.addEventListener("dragleave", handleDragLeave);
@@ -372,8 +497,8 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
             this.insertBefore(draggingCard, afterElement);
         }
-        
-        markAsUnchanged(false); // Mark as unsaved
+
+        markAsSaved(false);
     }
 
     function handleDrop(e) {
@@ -382,143 +507,193 @@ document.addEventListener("DOMContentLoaded", () => {
         updateCardsVisualMetadata();
     }
 
-    // Helper to calculate card below pointer for inserting before
     function getDragAfterElement(container, y) {
         const draggableElements = [...container.querySelectorAll(".drag-card-item:not(.dragging)")];
-        
-        return draggableElements.reduce((closest, child) => {
-            const box = child.getBoundingClientRect();
-            const offset = y - box.top - box.height / 2;
-            
-            if (offset < 0 && offset > closest.offset) {
-                return { offset: offset, element: child };
-            } else {
+
+        return draggableElements.reduce(
+            (closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                }
                 return closest;
-            }
-        }, { offset: Number.NEGATIVE_INFINITY }).element;
+            },
+            { offset: Number.NEGATIVE_INFINITY }
+        ).element;
     }
 
-    // Dynamically update subtitles inside cards to reflect new dragged columns
-    function updateCardsVisualMetadata() {
-        [col1Bucket, col2Bucket, col3Bucket, col4Bucket].forEach((bucket, index) => {
+    function buildLayoutPayload() {
+        const payload = [];
+        buckets.forEach((bucket, index) => {
             const colNum = index + 1;
             const cards = bucket.querySelectorAll(".drag-card-item");
-            
+            cards.forEach((card, posIndex) => {
+                payload.push({
+                    slug: card.getAttribute("data-slug"),
+                    column: colNum,
+                    position: posIndex + 1,
+                });
+            });
+        });
+        return payload;
+    }
+
+    function updateCardsVisualMetadata() {
+        buckets.forEach((bucket, index) => {
+            const colNum = index + 1;
+            const cards = bucket.querySelectorAll(".drag-card-item");
+
             cards.forEach((card, posIndex) => {
                 const slug = card.getAttribute("data-slug");
-                const project = allProjects.find(p => p.slug === slug);
+                const project = allProjects.find((p) => p.slug === slug);
+                if (project) {
+                    project.column = colNum;
+                    project.position = posIndex + 1;
+                }
                 const typeTag = project ? (project.category === "art" ? "ART" : "DESIGN") : "ART";
-                
                 const metaEl = card.querySelector(".drag-card-meta");
                 if (metaEl) {
                     metaEl.textContent = `${typeTag} / COL ${colNum} / POS ${posIndex + 1}`;
                 }
             });
         });
+        updateCountsAndSelectionBar();
     }
 
-    function markAsUnchanged(saved) {
+    function markAsSaved(saved) {
         isChanged = !saved;
         if (isChanged) {
-            statusIndicator.textContent = "Unsaved Changes*";
+            statusIndicator.textContent = "UNSAVED CHANGES*";
             statusIndicator.classList.add("unsaved");
         } else {
-            statusIndicator.textContent = "All changes saved";
+            statusIndicator.textContent = "ALL CHANGES SAVED";
             statusIndicator.classList.remove("unsaved");
         }
     }
 
-    // Compile state lists, build ranks payload, and post to backend
+    async function toggleArchiveState(slug, action) {
+        try {
+            statusIndicator.textContent = action === "archive" ? "ARCHIVING..." : "RESTORING...";
+            const layout = isChanged ? buildLayoutPayload() : null;
+
+            const response = await fetch("/api/archive-project", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ slug, action, layout }),
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || "Failed to update archive state");
+            }
+
+            if (selectedSlug === slug) {
+                selectedSlug = null;
+            }
+
+            await loadWorkspace();
+            statusIndicator.textContent = (data.message || "UPDATED").toUpperCase();
+        } catch (e) {
+            console.error("Archive/restore failed:", e);
+            statusIndicator.textContent = "ARCHIVE ERROR (CHECK SERVER)";
+            statusIndicator.classList.add("unsaved");
+        }
+    }
+
     async function saveLayout() {
         if (saveBtn.classList.contains("saving")) return;
 
         saveBtn.classList.add("saving");
         saveBtn.textContent = "SAVING...";
 
-        const payload = [];
-
-        // Scrape Column 1
-        const c1Cards = col1Bucket.querySelectorAll(".drag-card-item");
-        c1Cards.forEach((card, index) => {
-            payload.push({
-                slug: card.getAttribute("data-slug"),
-                column: 1,
-                position: index + 1
-            });
-        });
-
-        // Scrape Column 2
-        const c2Cards = col2Bucket.querySelectorAll(".drag-card-item");
-        c2Cards.forEach((card, index) => {
-            payload.push({
-                slug: card.getAttribute("data-slug"),
-                column: 2,
-                position: index + 1
-            });
-        });
-
-        // Scrape Column 3
-        const c3Cards = col3Bucket.querySelectorAll(".drag-card-item");
-        c3Cards.forEach((card, index) => {
-            payload.push({
-                slug: card.getAttribute("data-slug"),
-                column: 3,
-                position: index + 1
-            });
-        });
-
-        // Scrape Column 4
-        const c4Cards = col4Bucket.querySelectorAll(".drag-card-item");
-        c4Cards.forEach((card, index) => {
-            payload.push({
-                slug: card.getAttribute("data-slug"),
-                column: 4,
-                position: index + 1
-            });
-        });
+        const payload = buildLayoutPayload();
 
         try {
             const response = await fetch("/api/save-layout", {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(payload)
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
             });
 
             if (!response.ok) {
                 throw new Error("HTTP error saving layout");
             }
 
-            const data = await response.json();
-            console.log("Save layout success:", data);
-
-            // Trigger visual success indicators
+            await response.json();
             saveBtn.classList.remove("saving");
             saveBtn.classList.add("success");
-            saveBtn.textContent = "SAVED!";
-            
-            markAsUnchanged(true); // Mark as saved
+            saveBtn.textContent = "SAVED";
+            markAsSaved(true);
 
             setTimeout(() => {
                 saveBtn.classList.remove("success");
                 saveBtn.textContent = "SAVE LAYOUT";
             }, 2000);
-
         } catch (e) {
             console.error("Failed to save layout:", e);
             saveBtn.classList.remove("saving");
+            saveBtn.classList.add("error");
             saveBtn.textContent = "SAVE ERROR";
-            statusIndicator.textContent = "Save failed (Server error)";
-            
+            statusIndicator.textContent = "SAVE FAILED (SERVER ERROR)";
+
             setTimeout(() => {
+                saveBtn.classList.remove("error");
                 saveBtn.textContent = "SAVE LAYOUT";
             }, 3000);
         }
     }
 
-    saveBtn.addEventListener("click", saveLayout);
+    async function publishLive() {
+        if (publishBtn.classList.contains("saving")) return;
 
-    // Initial load
+        if (isChanged) {
+            await saveLayout();
+        }
+
+        publishBtn.classList.add("saving");
+        publishBtn.textContent = "PUBLISHING...";
+        statusIndicator.textContent = "PUSHING TO GITHUB...";
+
+        try {
+            const response = await fetch("/api/publish", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({}),
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || "Publish failed");
+            }
+
+            publishBtn.classList.remove("saving");
+            publishBtn.classList.add("success");
+            publishBtn.textContent = "PUBLISHED";
+            statusIndicator.textContent = "LIVE ON GITHUB PAGES";
+            statusIndicator.classList.remove("unsaved");
+
+            setTimeout(() => {
+                publishBtn.classList.remove("success");
+                publishBtn.textContent = "PUBLISH LIVE";
+            }, 3000);
+        } catch (e) {
+            console.error("Publish failed:", e);
+            publishBtn.classList.remove("saving");
+            publishBtn.classList.add("error");
+            publishBtn.textContent = "PUBLISH ERROR";
+            statusIndicator.textContent = `PUBLISH FAILED: ${e.message}`.toUpperCase();
+
+            setTimeout(() => {
+                publishBtn.classList.remove("error");
+                publishBtn.textContent = "PUBLISH LIVE";
+            }, 4000);
+        }
+    }
+
+    saveBtn.addEventListener("click", saveLayout);
+    publishBtn.addEventListener("click", publishLive);
+
     loadWorkspace();
 });

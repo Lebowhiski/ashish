@@ -105,8 +105,9 @@ document.addEventListener("DOMContentLoaded", () => {
             columnsLists.push([]);
         }
         
-        // Filter projects
+        // Filter projects (always exclude archived projects)
         const filteredProjects = allProjects.filter(project => {
+            if (project.archived) return false;
             if (currentFilter === "all") return true;
             return project.category === currentFilter;
         });

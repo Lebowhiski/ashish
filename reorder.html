@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Visual CMS Workspace - Ashish NR</title>
-    <meta name="description" content="Unified Creative CMS for Project Uploading and Drag-and-Drop Reordering">
+    <meta name="description" content="Unified Creative CMS for Project Uploading, Drag-and-Drop Reordering, and Archiving">
     
     <!-- Stylesheets -->
     <link rel="stylesheet" href="assets/css/style.css">
@@ -19,10 +19,12 @@
                 <a href="index.html" class="nav-brand">ASHISH NR / CMS WORKSPACE</a>
             </div>
             <div class="nav-right">
-                <span id="save-status" class="status-indicator">All changes saved</span>
-                <span class="nav-spacer-gap" style="width: 25px;"></span>
-                <button id="save-btn" class="save-action-btn">SAVE LAYOUT</button>
-                <span class="nav-spacer-gap" style="width: 25px;"></span>
+                <span id="save-status" class="status-indicator">ALL CHANGES SAVED</span>
+                <span class="nav-slash">/</span>
+                <button type="button" id="save-btn" class="text-action nav-action-btn">SAVE LAYOUT</button>
+                <span class="nav-slash">/</span>
+                <button type="button" id="publish-btn" class="text-action nav-action-btn">PUBLISH LIVE</button>
+                <span class="nav-slash">/</span>
                 <a href="index.html" class="social-link">← BACK TO SITE</a>
             </div>
         </div>
@@ -103,7 +105,7 @@
                             
                             <!-- Collaborators -->
                             <div class="form-group">
-                                <label for="p-collaborators">COLABORATORS</label>
+                                <label for="p-collaborators">COLLABORATORS</label>
                                 <input type="text" id="p-collaborators" placeholder="e.g., None, Jane Doe">
                             </div>
                         </div>
@@ -111,9 +113,9 @@
 
                     <!-- Images Dropzone -->
                     <div class="form-group">
-                        <label>PROJECT IMAGES (DRAG & DROP)</label>
+                        <label>PROJECT IMAGES (DRAG &amp; DROP)</label>
                         <div id="image-dropzone" class="image-dropzone">
-                            <span class="dropzone-text">DRAG & DROP IMAGES HERE<br><span style="font-size: 8px; opacity: 0.5;">OR CLICK TO BROWSE</span></span>
+                            <span class="dropzone-text">DRAG &amp; DROP IMAGES HERE<br><span style="font-size: 8px; opacity: 0.5;">OR CLICK TO BROWSE</span></span>
                             <input type="file" id="p-image-files" multiple accept="image/*" style="display:none;">
                         </div>
                         <div id="dropped-files-list" class="dropped-files-list"></div>
@@ -125,7 +127,7 @@
                         <textarea id="p-description" placeholder="Write story, concept, or description of your creative work here..."></textarea>
                     </div>
 
-                    <button type="submit" id="create-btn" class="create-action-btn">CREATE & ADD TO GRID</button>
+                    <button type="submit" id="create-btn" class="create-action-btn">CREATE &amp; ADD TO GRID</button>
                 </form>
 
                 <!-- Feedback Area -->
@@ -134,35 +136,41 @@
                 </div>
             </section>
 
-            <!-- Right Panel: Visual Columns -->
+            <!-- Right Panel: Visual Columns & Archive -->
             <section class="grid-pane">
-                <div class="columns-header-grid">
-                    <div class="column-header">COLUMN 1</div>
-                    <div class="column-header">COLUMN 2</div>
-                    <div class="column-header">COLUMN 3</div>
-                    <div class="column-header">COLUMN 4</div>
+                <!-- Grid View Switcher & Selected Project Action Bar -->
+                <div class="grid-toolbar">
+                    <div class="view-tabs">
+                        <button type="button" id="tab-active" class="text-action view-tab" aria-pressed="true">ACTIVE (<span id="active-count">0</span>)</button>
+                        <span class="nav-slash">/</span>
+                        <button type="button" id="tab-archived" class="text-action view-tab" aria-pressed="false">ARCHIVED (<span id="archived-count">0</span>)</button>
+                    </div>
+
+                    <div id="selection-bar" class="selection-bar">
+                        <span class="selection-hint">CLICK A CARD TO SELECT / DRAG TO REORDER</span>
+                    </div>
                 </div>
-                
-                <div class="columns drag-workspace">
-                    <!-- Column 1 bucket -->
-                    <div id="drag-col-1" class="drag-column-bucket" data-column="1">
-                        <!-- Loaded dynamically by reorder.js -->
+
+                <!-- Active 4-Column Drag Workspace -->
+                <div id="active-view" class="active-view">
+                    <div class="columns-header-grid">
+                        <div class="column-header">COLUMN 1</div>
+                        <div class="column-header">COLUMN 2</div>
+                        <div class="column-header">COLUMN 3</div>
+                        <div class="column-header">COLUMN 4</div>
                     </div>
                     
-                    <!-- Column 2 bucket -->
-                    <div id="drag-col-2" class="drag-column-bucket" data-column="2">
-                        <!-- Loaded dynamically by reorder.js -->
+                    <div class="columns drag-workspace">
+                        <div id="drag-col-1" class="drag-column-bucket" data-column="1"></div>
+                        <div id="drag-col-2" class="drag-column-bucket" data-column="2"></div>
+                        <div id="drag-col-3" class="drag-column-bucket" data-column="3"></div>
+                        <div id="drag-col-4" class="drag-column-bucket" data-column="4"></div>
                     </div>
-                    
-                    <!-- Column 3 bucket -->
-                    <div id="drag-col-3" class="drag-column-bucket" data-column="3">
-                        <!-- Loaded dynamically by reorder.js -->
-                    </div>
-                    
-                    <!-- Column 4 bucket -->
-                    <div id="drag-col-4" class="drag-column-bucket" data-column="4">
-                        <!-- Loaded dynamically by reorder.js -->
-                    </div>
+                </div>
+
+                <!-- Archived Projects View -->
+                <div id="archived-view" class="archived-view" hidden>
+                    <div id="archived-grid" class="archived-grid"></div>
                 </div>
             </section>
         </div>
@@ -171,8 +179,8 @@
     <!-- Sticky Footer -->
     <footer>
         <div class="footer-container">
-            <span>Visual CMS System / 2026</span>
-            <span class="footer-note">DRAG CARDS VERTICALLY OR HORIZONTALLY TO EDIT THE HOME GRID ORDER</span>
+            <span>VISUAL CMS SYSTEM / 2026</span>
+            <span class="footer-note">DRAG CARDS TO REORDER / CLICK CARD TO SELECT &amp; ARCHIVE / SAVE &amp; PUBLISH LIVE</span>
         </div>
     </footer>
 
