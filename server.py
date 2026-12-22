@@ -86,9 +86,9 @@ class CMSHandler(http.server.SimpleHTTPRequestHandler):
         return os.path.join(BASE_DIR, rel_path)
 
     def end_headers(self):
-        # Prevent caching for JSON files so metadata/image list changes are reflected instantly
+        # Prevent caching for dynamic CMS files so layout/code changes reflect immediately
         clean_path = self.path.split("?", 1)[0]
-        if clean_path.endswith(".json"):
+        if clean_path.endswith((".json", ".js", ".css", ".html")) or clean_path == "/":
             self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
             self.send_header("Pragma", "no-cache")
             self.send_header("Expires", "0")
@@ -355,12 +355,16 @@ class CMSHandler(http.server.SimpleHTTPRequestHandler):
             })
 
 
+class ThreadingCMSServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
 if __name__ == "__main__":
-    socketserver.TCPServer.allow_reuse_address = True
     print(f"Visual CMS Server running at http://localhost:{PORT}")
     print("Press Ctrl+C to stop.")
 
-    with socketserver.TCPServer(("", PORT), CMSHandler) as httpd:
+    with ThreadingCMSServer(("", PORT), CMSHandler) as httpd:
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

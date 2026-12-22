@@ -603,8 +603,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function saveLayout() {
-        if (saveBtn.classList.contains("saving")) return;
+        if (saveBtn.classList.contains("saving")) return false;
 
+        saveBtn.disabled = true;
         saveBtn.classList.add("saving");
         saveBtn.textContent = "SAVING...";
 
@@ -622,6 +623,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             await response.json();
+            saveBtn.disabled = false;
             saveBtn.classList.remove("saving");
             saveBtn.classList.add("success");
             saveBtn.textContent = "SAVED";
@@ -631,27 +633,38 @@ document.addEventListener("DOMContentLoaded", () => {
                 saveBtn.classList.remove("success");
                 saveBtn.textContent = "SAVE LAYOUT";
             }, 2000);
+            return true;
         } catch (e) {
             console.error("Failed to save layout:", e);
+            saveBtn.disabled = false;
             saveBtn.classList.remove("saving");
             saveBtn.classList.add("error");
             saveBtn.textContent = "SAVE ERROR";
-            statusIndicator.textContent = "SAVE FAILED (SERVER ERROR)";
+            statusIndicator.textContent = "SAVE FAILED (CHECK SERVER)";
 
             setTimeout(() => {
                 saveBtn.classList.remove("error");
                 saveBtn.textContent = "SAVE LAYOUT";
             }, 3000);
+            return false;
         }
     }
 
     async function publishLive() {
         if (publishBtn.classList.contains("saving")) return;
 
-        if (isChanged) {
-            await saveLayout();
+        if (window.location.hostname.endsWith("github.io") || window.location.protocol === "file:") {
+            statusIndicator.textContent = "USE LOCALHOST:8080/REORDER.HTML TO PUBLISH";
+            statusIndicator.classList.add("unsaved");
+            return;
         }
 
+        if (isChanged) {
+            const savedOk = await saveLayout();
+            if (!savedOk) return;
+        }
+
+        publishBtn.disabled = true;
         publishBtn.classList.add("saving");
         publishBtn.textContent = "PUBLISHING...";
         statusIndicator.textContent = "PUSHING TO GITHUB...";
@@ -674,10 +687,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error(data.message || "Publish failed");
             }
 
+            publishBtn.disabled = false;
             publishBtn.classList.remove("saving");
             publishBtn.classList.add("success");
             publishBtn.textContent = "PUBLISHED";
-            statusIndicator.textContent = (data.message || "LIVE ON GITHUB PAGES").toUpperCase();
+            statusIndicator.textContent = "LIVE ON GITHUB PAGES";
             statusIndicator.classList.remove("unsaved");
 
             setTimeout(() => {
@@ -686,6 +700,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }, 3000);
         } catch (e) {
             console.error("Publish failed:", e);
+            publishBtn.disabled = false;
             publishBtn.classList.remove("saving");
             publishBtn.classList.add("error");
             publishBtn.textContent = "PUBLISH ERROR";
