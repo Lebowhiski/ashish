@@ -342,7 +342,7 @@ class CMSHandler(http.server.SimpleHTTPRequestHandler):
             if push_res.returncode != 0:
                 raise RuntimeError(push_res.stderr.strip() or push_res.stdout.strip() or "git push failed")
 
-            msg = "Published changes to GitHub Pages (Lebowhiski.github.io)!" if has_changes else "Synced with GitHub — everything is up to date."
+            msg = "Published changes to https://lebowhiski.github.io/ashish/!" if has_changes else "Synced with GitHub — https://lebowhiski.github.io/ashish/ is up to date."
             self._send_json(200, {
                 "status": "success",
                 "message": msg,

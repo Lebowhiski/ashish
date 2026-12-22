@@ -663,7 +663,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: JSON.stringify({}),
             });
 
-            const data = await response.json();
+            const rawText = await response.text();
+            let data = {};
+            try {
+                data = rawText ? JSON.parse(rawText) : {};
+            } catch (_) {
+                throw new Error("Run reorder.html on http://localhost:8080/reorder.html to publish");
+            }
             if (!response.ok) {
                 throw new Error(data.message || "Publish failed");
             }
@@ -671,7 +677,7 @@ document.addEventListener("DOMContentLoaded", () => {
             publishBtn.classList.remove("saving");
             publishBtn.classList.add("success");
             publishBtn.textContent = "PUBLISHED";
-            statusIndicator.textContent = "LIVE ON GITHUB PAGES";
+            statusIndicator.textContent = (data.message || "LIVE ON GITHUB PAGES").toUpperCase();
             statusIndicator.classList.remove("unsaved");
 
             setTimeout(() => {
