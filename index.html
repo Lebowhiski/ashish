@@ -8,7 +8,7 @@
     <meta name="description" content="Portfolio of Ashish NR - Multidisciplinary Graphic Designer">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=4">
 </head>
 
 <body>
@@ -44,8 +44,29 @@
     </nav>
 
     <!-- Main Masonry Grid Container -->
-    <main id="masonry-grid" class="container masonry-container">
-        <!-- Dynamically built by main.js based on active viewport resolution -->
+    <main class="page-main">
+        <!-- Intro Band: Rotating Chair, Bio & Live Clock -->
+        <header class="site-intro container">
+            <div class="site-intro-inner">
+                <div class="intro-chair">
+                    <img class="chair-video" src="assets/turntable_chairloop.webp" alt="" aria-hidden="true">
+                </div>
+                <div class="intro-bio">
+                    <p class="site-bio">Ashish NR (b.1998) is a designer,<br>illustrator, &amp; architect living &amp;<br>working in Kerala, working across<br>visual identity, spatial design<br>&amp; editorial illustrations.</p>
+                </div>
+                <div class="intro-clock">
+                    <div id="live-date">--/--/--</div>
+                    <div id="live-time">--:--:--</div>
+                    <div class="clock-spacer" aria-hidden="true"></div>
+                    <div class="clock-kaomoji">( ദ്ദി  • ᴗ • )</div>
+                    <div class="clock-greeting">Hello there!</div>
+                </div>
+            </div>
+        </header>
+
+        <div id="masonry-grid" class="container masonry-container">
+            <!-- Dynamically built by main.js based on active viewport resolution -->
+        </div>
     </main>
 
     <!-- Cycle Lightbox Modal for Art/Illustrations -->
@@ -70,7 +91,7 @@
     </footer>
 
     <!-- Scripts -->
-    <script src="assets/js/main.js"></script>
+    <script src="assets/js/main.js?v=4"></script>
 </body>
 
 </html>

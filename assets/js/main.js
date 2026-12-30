@@ -295,6 +295,34 @@ document.addEventListener("DOMContentLoaded", () => {
         window.resizeTimer = setTimeout(checkAndResizeGrid, 150);
     });
 
+    // Live DD/MM/YY & HH:MM:SS clock in intro band
+    function startLiveClock() {
+        const dateEl = document.getElementById("live-date");
+        const timeEl = document.getElementById("live-time");
+        if (!dateEl && !timeEl) return;
+
+        const pad = (n) => String(n).padStart(2, "0");
+        function updateClock() {
+            const now = new Date();
+            if (dateEl) {
+                const dd = pad(now.getDate());
+                const mm = pad(now.getMonth() + 1);
+                const yy = pad(now.getFullYear() % 100);
+                dateEl.textContent = `${dd}/${mm}/${yy}`;
+            }
+            if (timeEl) {
+                const hh = pad(now.getHours());
+                const min = pad(now.getMinutes());
+                const ss = pad(now.getSeconds());
+                timeEl.textContent = `${hh}:${min}:${ss}`;
+            }
+        }
+
+        updateClock();
+        setInterval(updateClock, 1000);
+    }
+
     // Start execution
+    startLiveClock();
     loadPortfolio();
 });

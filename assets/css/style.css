@@ -117,7 +117,7 @@ a:hover {
 .nav-center {
     position: absolute;
     /* Aligns exactly at the left edge of Column 3 in a 4-column layout */
-    left: calc(2 * ((100% - 3 * var(--gutter)) / 4) + 2 * var(--gutter) + var(--pageMarginTotal));
+    left: calc(2 * ((100% - 2 * var(--pageMarginTotal) - 3 * var(--gutter)) / 4) + 2 * var(--gutter) + var(--pageMarginTotal));
     top: 0;
     height: calc(100% - var(--pageMarginTotal));
     display: flex;
@@ -218,10 +218,80 @@ a:hover {
     text-decoration: underline;
 }
 
-/* Dense 3-Column Masonry Layout */
+/* Main Wrapper under Fixed Top Nav */
+.page-main {
+    padding-top: 39px;
+}
+
+/* Intro Band: Rotating Chair, Bio & Live Clock */
+.site-intro-inner {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: var(--pageMarginTotal) 0;
+    border-bottom: 0.75px solid #ffffff;
+}
+
+.intro-chair {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+}
+
+.chair-video {
+    width: 92px;
+    height: 92px;
+    object-fit: contain;
+    display: block;
+    background-color: #000000;
+    pointer-events: none;
+}
+
+.intro-bio {
+    position: absolute;
+    /* Aligns flush with Column 3 and Filter Bar; fixed width matches reference 5-line layout */
+    left: calc(2 * ((100% - 3 * var(--gutter)) / 4) + 2 * var(--gutter));
+    top: var(--pageMarginTotal);
+    width: 245px;
+}
+
+.site-bio {
+    font-family: 'DM Mono', monospace;
+    font-size: var(--font-size);
+    font-weight: 300;
+    line-height: 1.35;
+    letter-spacing: var(--font-kerning);
+    text-transform: none;
+    color: #ffffff;
+    width: 100%;
+}
+
+.intro-clock {
+    margin-left: auto;
+    text-align: right;
+    font-family: 'DM Mono', monospace;
+    font-size: var(--font-size);
+    font-weight: 300;
+    line-height: 1.35;
+    letter-spacing: var(--font-kerning);
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.clock-spacer {
+    height: calc(var(--font-size) * 1.35);
+}
+
+/* Dense 4-Column Masonry Layout */
 .masonry-container {
-    padding-top: calc(var(--font-size) + 2 * var(--pageMarginTotal) + var(--vertical));
-    /* Height of nav + vertical margin */
+    padding-top: 18px;
     padding-bottom: var(--vertical);
     display: flex;
     flex-direction: row;
@@ -612,10 +682,46 @@ footer {
     }
 
     /* Gaps update for mobile columns */
+    .site-intro-inner {
+        position: relative;
+        display: grid;
+        grid-template-columns: calc(clamp(112px, 36.15vw, 148px) - 22px) minmax(0, 1fr);
+        column-gap: var(--gutter);
+        align-items: start;
+        padding: var(--pageMarginTotal) 0;
+        min-height: 0;
+    }
+
+    .intro-chair {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    .chair-video {
+        width: 92px;
+        height: 92px;
+    }
+
+    .intro-bio {
+        position: static;
+        grid-column: 2;
+        width: min(245px, 100%);
+    }
+
+    .site-bio {
+        width: 100%;
+    }
+
+    .intro-clock {
+        display: none;
+    }
+
     .masonry-container {
         flex-direction: column;
         gap: var(--gutter);
-        padding-top: calc(var(--font-size) + 2 * var(--pageMarginTotal) + var(--vertical));
+        padding-top: 18px;
     }
 
     .masonry-column {
@@ -634,8 +740,8 @@ footer {
 
     .nav-center {
         position: absolute;
-        left: auto;
-        right: calc(var(--pageMarginTotal) + 80px);
+        left: clamp(112px, 36.15vw, 148px);
+        right: auto;
         transform: none;
         top: 0;
         height: calc(100% - var(--pageMarginTotal));
